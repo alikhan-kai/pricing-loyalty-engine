@@ -1,6 +1,7 @@
 package kz.kaspi.pricing.model;
 
 import kz.kaspi.models.enums.MerchantCategory;
+import kz.kaspi.models.enums.PaymentMethod;
 
 import java.math.BigDecimal;
 
@@ -22,5 +23,22 @@ public record MerchantProfile(
 ) {
     public static MerchantProfile ofDefault(Long merchantId, String name, MerchantCategory category) {
         return new MerchantProfile(merchantId, name, category, null, true);
+    }
+
+    /**
+     * Проверяет, задана ли у мерчанта индивидуальная договорная ставка эквайринга.
+     */
+    public boolean hasCustomQrRate() {
+        return customQrRate != null && customQrRate.compareTo(BigDecimal.ZERO) >= 0;
+    }
+
+    /**
+     * Возвращает итоговую ставку комиссии мерчанта с учетом индивидуального тарифа.
+     */
+    public BigDecimal resolveEffectiveCommissionRate(PaymentMethod paymentMethod) {
+        if (hasCustomQrRate() && paymentMethod != null && paymentMethod.isDebit()) {
+            return customQrRate;
+        }
+        return category.resolveCommissionRate(paymentMethod);
     }
 }
