@@ -1,0 +1,17 @@
+# Stage 1: Build
+FROM eclipse-temurin:21-jdk-alpine AS builder
+WORKDIR /workspace
+COPY gradlew settings.gradle.kts build.gradle.kts ./
+COPY gradle ./gradle
+COPY common-models ./common-models
+COPY rule-management-service ./rule-management-service
+RUN chmod +x gradlew && ./gradlew :rule-management-service:bootJar -x test --no-daemon
+
+# Stage 2: Runtime
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+RUN addgroup -S kaspi && adduser -S kaspi -G kaspi
+USER kaspi
+COPY --from=builder /workspace/rule-management-service/build/libs/*.jar app.jar
+EXPOSE 8082
+ENTRYPOINT ["java", "-XX:+UseG1GC", "-jar", "app.jar"]
