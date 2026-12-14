@@ -1,0 +1,17 @@
+# Stage 1: Build
+FROM eclipse-temurin:21-jdk-alpine AS builder
+WORKDIR /workspace
+COPY gradlew settings.gradle.kts build.gradle.kts ./
+COPY gradle ./gradle
+COPY common-models ./common-models
+COPY pricing-gateway-service ./pricing-gateway-service
+RUN chmod +x gradlew && ./gradlew :pricing-gateway-service:bootJar -x test --no-daemon
+
+# Stage 2: Runtime
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+RUN addgroup -S kaspi && adduser -S kaspi -G kaspi
+USER kaspi
+COPY --from=builder /workspace/pricing-gateway-service/build/libs/*.jar app.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-XX:+UseZGC", "-XX:+ZGenerational", "-jar", "app.jar"]
