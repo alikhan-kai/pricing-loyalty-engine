@@ -30,6 +30,21 @@ public class RuleEngineService {
         compiler.clearCache();
     }
 
+    /**
+     * Точечно обновляет или добавляет правило в памяти без перезапуска инстанса.
+     */
+    public synchronized void upsertRule(DynamicRule rule) {
+        if (rule == null || rule.ruleId() == null) {
+            return;
+        }
+        activeRules.removeIf(existing -> rule.ruleId().equals(existing.ruleId()));
+        if (rule.active()) {
+            activeRules.add(rule);
+            activeRules.sort(Comparator.comparingInt(DynamicRule::priority).reversed());
+        }
+        compiler.clearCache();
+    }
+
     public RuleEvaluationResult evaluate(EvaluatePricingRequest request) {
         if (activeRules.isEmpty()) {
             return RuleEvaluationResult.noPromo();
