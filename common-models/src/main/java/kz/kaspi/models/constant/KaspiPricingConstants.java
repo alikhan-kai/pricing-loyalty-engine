@@ -97,4 +97,14 @@ public final class KaspiPricingConstants {
      * Минимальная сумма покупки для оформления клубной рассрочки Kaspi Red+ (10 000 KZT).
      */
     public static final BigDecimal MIN_RED_INSTALLMENT_AMOUNT = new BigDecimal("10000");
+
+    /**
+     * Название DLQ-топика Kafka для поврежденных или невалидных событий леджера.
+     */
+    public static final String TOPIC_PRICING_LEDGER_DLQ = "pricing-ledger-dlq";
+
+    /**
+     * Название служебного топика Kafka для широковещательного обновления правил.
+     */
+    public static final String TOPIC_RULE_BROADCAST = "rule-broadcast-events";
 }
