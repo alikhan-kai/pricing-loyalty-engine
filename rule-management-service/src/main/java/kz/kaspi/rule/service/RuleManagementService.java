@@ -1,6 +1,8 @@
 package kz.kaspi.rule.service;
 
+import kz.kaspi.models.event.RuleUpdatedEvent;
 import kz.kaspi.rule.entity.PricingRuleEntity;
+import kz.kaspi.rule.producer.RuleBroadcastProducer;
 import kz.kaspi.rule.repository.PricingRuleRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +21,7 @@ import java.time.Instant;
 public class RuleManagementService {
 
     private final PricingRuleRepository ruleRepository;
+    private final RuleBroadcastProducer ruleBroadcastProducer;
 
     public Flux<PricingRuleEntity> findAllActiveRules() {
         return ruleRepository.findAllByActiveTrueOrderByPriorityDesc();
@@ -34,6 +37,7 @@ public class RuleManagementService {
         rule.setCreatedAt(now);
         rule.setUpdatedAt(now);
         return ruleRepository.save(rule)
+                .flatMap(saved -> broadcast(saved).thenReturn(saved))
                 .doOnSuccess(saved -> log.info("Created pricing rule id={}, campaign={}", saved.getId(), saved.getCampaignCode()));
     }
 
@@ -47,7 +51,8 @@ public class RuleManagementService {
                     existing.setActive(updated.isActive());
                     existing.setUpdatedAt(Instant.now());
                     return ruleRepository.save(existing);
-                });
+                })
+                .flatMap(saved -> broadcast(saved).thenReturn(saved));
     }
 
     public Mono<Void> deactivateRule(Long id) {
@@ -57,6 +62,20 @@ public class RuleManagementService {
                     existing.setUpdatedAt(Instant.now());
                     return ruleRepository.save(existing);
                 })
+                .flatMap(this::broadcast)
                 .then();
+    }
+
+    private Mono<Void> broadcast(PricingRuleEntity entity) {
+        RuleUpdatedEvent event = new RuleUpdatedEvent(
+                entity.getId(),
+                entity.getCampaignCode(),
+                entity.getConditionExpression(),
+                entity.getBonusRate(),
+                entity.getPriority(),
+                entity.isActive(),
+                entity.getUpdatedAt()
+        );
+        return ruleBroadcastProducer.broadcastRuleUpdate(event);
     }
 }

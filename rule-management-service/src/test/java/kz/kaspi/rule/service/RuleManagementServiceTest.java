@@ -1,6 +1,7 @@
 package kz.kaspi.rule.service;
 
 import kz.kaspi.rule.entity.PricingRuleEntity;
+import kz.kaspi.rule.producer.RuleBroadcastProducer;
 import kz.kaspi.rule.repository.PricingRuleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -13,18 +14,22 @@ import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @DisplayName("Тестирование CRUD-сервиса управления правилами RuleManagementService")
 class RuleManagementServiceTest {
 
     private PricingRuleRepository repository;
+    private RuleBroadcastProducer broadcastProducer;
     private RuleManagementService service;
 
     @BeforeEach
     void setUp() {
         repository = Mockito.mock(PricingRuleRepository.class);
-        service = new RuleManagementService(repository);
+        broadcastProducer = Mockito.mock(RuleBroadcastProducer.class);
+        when(broadcastProducer.broadcastRuleUpdate(any())).thenReturn(Mono.empty());
+        service = new RuleManagementService(repository, broadcastProducer);
     }
 
     @Test
