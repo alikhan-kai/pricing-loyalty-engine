@@ -7,6 +7,7 @@ import kz.kaspi.models.dto.SplitDetail;
 import kz.kaspi.models.enums.SplitStatus;
 import kz.kaspi.models.event.PricingLedgerEvent;
 import kz.kaspi.models.util.KaspiMoneyUtil;
+import kz.kaspi.pricing.metrics.PricingMetricsRecorder;
 import kz.kaspi.pricing.model.MerchantProfile;
 import kz.kaspi.pricing.producer.PricingEventProducer;
 import kz.kaspi.pricing.rule.RuleEngineService;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -33,8 +35,10 @@ public class PricingEvaluationService {
     private final BonusReservationService bonusReservationService;
     private final SplitTransactionCalculator splitTransactionCalculator;
     private final PricingEventProducer pricingEventProducer;
+    private final PricingMetricsRecorder metricsRecorder;
 
     public Mono<EvaluatePricingResponse> evaluate(EvaluatePricingRequest request) {
+        long startNanos = System.nanoTime();
         Mono<MerchantProfile> profileMono = merchantProfileService.getProfile(request.merchantId(), request.category());
         Mono<RuleEvaluationResult> ruleMono = Mono.fromSupplier(() -> ruleEngineService.evaluate(request));
 
@@ -88,7 +92,16 @@ public class PricingEvaluationService {
                         );
                     });
                 })
-                .doOnSuccess(response -> publishEventAsync(request, response));
+                .doOnSuccess(response -> {
+                    metricsRecorder.recordEvaluationLatency(
+                            Duration.ofNanos(System.nanoTime() - startNanos),
+                            request.paymentMethod()
+                    );
+                    if (response != null) {
+                        metricsRecorder.incrementSplitCounter(response.splitStatus());
+                    }
+                    publishEventAsync(request, response);
+                });
     }
 
     private void publishEventAsync(EvaluatePricingRequest request, EvaluatePricingResponse response) {
