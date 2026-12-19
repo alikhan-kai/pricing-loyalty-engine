@@ -32,6 +32,16 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(PricingEvaluationException.class)
+    public ResponseEntity<Map<String, Object>> handlePricingEvaluationException(PricingEvaluationException ex) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(Map.of(
+                        "error", ex.getErrorCode() != null ? ex.getErrorCode() : "PRICING_EVALUATION_ERROR",
+                        "message", ex.getMessage() != null ? ex.getMessage() : "Unable to evaluate pricing",
+                        "timestamp", Instant.now().toString()
+                ));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
