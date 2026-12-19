@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import kz.kaspi.ledger.analytics.LoyaltyAnalyticsService;
+import kz.kaspi.ledger.producer.DeadLetterProducer;
 import kz.kaspi.ledger.service.DoubleEntryLedgerService;
 import kz.kaspi.models.event.PricingLedgerEvent;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,7 @@ public class PricingEventConsumer {
     private final ObjectMapper objectMapper;
     private final DoubleEntryLedgerService doubleEntryLedgerService;
     private final LoyaltyAnalyticsService loyaltyAnalyticsService;
+    private final DeadLetterProducer deadLetterProducer;
 
     private Disposable subscription;
 
@@ -54,9 +56,13 @@ public class PricingEventConsumer {
                 ))
                 .doOnSuccess(ignored -> record.receiverOffset().acknowledge())
                 .onErrorResume(err -> {
-                    log.error("Failed to process Kafka record at offset={}, routing to DLQ handler", record.offset(), err);
-                    record.receiverOffset().acknowledge();
-                    return Mono.empty();
+                    log.error("Failed to process Kafka record at offset={}, routing to DLQ", record.offset(), err);
+                    return deadLetterProducer.sendToDlq(record.key(), record.value(), err.getMessage())
+                            .onErrorResume(dlqErr -> {
+                                log.error("DLQ publish also failed at offset={}", record.offset(), dlqErr);
+                                return Mono.empty();
+                            })
+                            .doFinally(signal -> record.receiverOffset().acknowledge());
                 });
     }
 
