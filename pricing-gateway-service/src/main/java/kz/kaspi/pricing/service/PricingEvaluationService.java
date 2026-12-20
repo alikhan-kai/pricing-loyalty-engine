@@ -7,6 +7,7 @@ import kz.kaspi.models.dto.SplitDetail;
 import kz.kaspi.models.enums.SplitStatus;
 import kz.kaspi.models.event.PricingLedgerEvent;
 import kz.kaspi.models.util.KaspiMoneyUtil;
+import kz.kaspi.pricing.exception.PricingEvaluationException;
 import kz.kaspi.pricing.metrics.PricingMetricsRecorder;
 import kz.kaspi.pricing.model.MerchantProfile;
 import kz.kaspi.pricing.producer.PricingEventProducer;
@@ -46,6 +47,13 @@ public class PricingEvaluationService {
                 .flatMap(tuple -> {
                     MerchantProfile profile = tuple.getT1();
                     RuleEvaluationResult ruleResult = tuple.getT2();
+
+                    if (!profile.active()) {
+                        return Mono.error(new PricingEvaluationException(
+                                "MERCHANT_INACTIVE",
+                                "Merchant " + profile.merchantId() + " is not active for acquiring"
+                        ));
+                    }
 
                     BigDecimal commissionRate = profile.resolveEffectiveCommissionRate(request.paymentMethod());
                     BigDecimal commissionAmount = KaspiMoneyUtil.calculatePercentage(request.amount(), commissionRate);
