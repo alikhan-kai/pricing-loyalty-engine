@@ -96,4 +96,54 @@ class RuleEngineServiceTest {
         assertNull(result.campaignCode());
         assertEquals(BigDecimal.ZERO, result.bonusRate());
     }
+
+    @Test
+    @DisplayName("Горячее обновление и деактивация правила через upsertRule")
+    void testUpsertAndDeactivateRule() {
+        DynamicRule initial = new DynamicRule(
+                10L,
+                KaspiPricingConstants.CAMPAIGN_BASE_PROMO,
+                "amount >= 1000",
+                new BigDecimal("0.01"),
+                10,
+                true
+        );
+        ruleEngineService.upsertRule(initial);
+
+        EvaluatePricingRequest request = new EvaluatePricingRequest(
+                UUID.randomUUID(),
+                105L,
+                505L,
+                new BigDecimal("5000.00"),
+                PaymentMethod.KASPI_QR_GOLD,
+                MerchantCategory.GROCERY,
+                "Almaty",
+                0,
+                Instant.now()
+        );
+
+        assertEquals(new BigDecimal("0.01"), ruleEngineService.evaluate(request).bonusRate());
+
+        DynamicRule upgraded = new DynamicRule(
+                10L,
+                KaspiPricingConstants.CAMPAIGN_BASE_PROMO,
+                "amount >= 1000",
+                new BigDecimal("0.05"),
+                10,
+                true
+        );
+        ruleEngineService.upsertRule(upgraded);
+        assertEquals(new BigDecimal("0.05"), ruleEngineService.evaluate(request).bonusRate());
+
+        DynamicRule disabled = new DynamicRule(
+                10L,
+                KaspiPricingConstants.CAMPAIGN_BASE_PROMO,
+                "amount >= 1000",
+                new BigDecimal("0.05"),
+                10,
+                false
+        );
+        ruleEngineService.upsertRule(disabled);
+        assertFalse(ruleEngineService.evaluate(request).hasBonus());
+    }
 }
