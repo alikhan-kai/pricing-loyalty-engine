@@ -3,6 +3,7 @@ package kz.kaspi.ledger.service;
 import kz.kaspi.ledger.entity.BonusAccount;
 import kz.kaspi.ledger.entity.LedgerEntry;
 import kz.kaspi.ledger.entity.MerchantBalance;
+import kz.kaspi.ledger.metrics.LedgerMetricsRecorder;
 import kz.kaspi.ledger.repository.BonusAccountRepository;
 import kz.kaspi.ledger.repository.LedgerEntryRepository;
 import kz.kaspi.ledger.repository.MerchantBalanceRepository;
@@ -35,6 +36,7 @@ public class DoubleEntryLedgerService {
     private final LedgerEntryRepository ledgerEntryRepository;
     private final MerchantBalanceRepository merchantBalanceRepository;
     private final BonusAccountRepository bonusAccountRepository;
+    private final LedgerMetricsRecorder metricsRecorder;
 
     @Transactional
     public Mono<Void> recordTransaction(PricingLedgerEvent event) {
@@ -42,6 +44,7 @@ public class DoubleEntryLedgerService {
                 .flatMap(exists -> {
                     if (Boolean.TRUE.equals(exists)) {
                         log.debug("Duplicate ledger event ignored: txId={}", event.transactionId());
+                        metricsRecorder.incrementDuplicateEvents();
                         return Mono.empty();
                     }
 
@@ -51,7 +54,8 @@ public class DoubleEntryLedgerService {
                     Mono<Void> updateBonus = event.hasBonuses() ? updateBonusAccount(event) : Mono.empty();
 
                     return saveEntries
-                            .then(Mono.when(updateMerchant, updateBonus));
+                            .then(Mono.when(updateMerchant, updateBonus))
+                            .doOnSuccess(ignored -> metricsRecorder.incrementRecordedTransactions());
                 });
     }
 

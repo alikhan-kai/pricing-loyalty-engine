@@ -1,6 +1,7 @@
 package kz.kaspi.ledger.service;
 
 import kz.kaspi.ledger.entity.LedgerEntry;
+import kz.kaspi.ledger.metrics.LedgerMetricsRecorder;
 import kz.kaspi.ledger.repository.BonusAccountRepository;
 import kz.kaspi.ledger.repository.LedgerEntryRepository;
 import kz.kaspi.ledger.repository.MerchantBalanceRepository;
@@ -30,6 +31,7 @@ class DoubleEntryLedgerServiceTest {
     private LedgerEntryRepository ledgerEntryRepository;
     private MerchantBalanceRepository merchantBalanceRepository;
     private BonusAccountRepository bonusAccountRepository;
+    private LedgerMetricsRecorder metricsRecorder;
     private DoubleEntryLedgerService service;
 
     @BeforeEach
@@ -37,7 +39,8 @@ class DoubleEntryLedgerServiceTest {
         ledgerEntryRepository = Mockito.mock(LedgerEntryRepository.class);
         merchantBalanceRepository = Mockito.mock(MerchantBalanceRepository.class);
         bonusAccountRepository = Mockito.mock(BonusAccountRepository.class);
-        service = new DoubleEntryLedgerService(ledgerEntryRepository, merchantBalanceRepository, bonusAccountRepository);
+        metricsRecorder = Mockito.mock(LedgerMetricsRecorder.class);
+        service = new DoubleEntryLedgerService(ledgerEntryRepository, merchantBalanceRepository, bonusAccountRepository, metricsRecorder);
     }
 
     @Test

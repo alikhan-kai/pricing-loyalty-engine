@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import kz.kaspi.ledger.analytics.LoyaltyAnalyticsService;
 import kz.kaspi.ledger.analytics.PricingAnalyticsDocument;
+import kz.kaspi.ledger.metrics.LedgerMetricsRecorder;
 import kz.kaspi.ledger.producer.DeadLetterProducer;
 import kz.kaspi.ledger.service.DoubleEntryLedgerService;
 import kz.kaspi.models.enums.MerchantCategory;
@@ -35,6 +36,7 @@ class PricingEventConsumerTest {
     private DoubleEntryLedgerService ledgerService;
     private LoyaltyAnalyticsService analyticsService;
     private DeadLetterProducer deadLetterProducer;
+    private LedgerMetricsRecorder metricsRecorder;
     private PricingEventConsumer consumer;
 
     @BeforeEach
@@ -44,9 +46,10 @@ class PricingEventConsumerTest {
         ledgerService = Mockito.mock(DoubleEntryLedgerService.class);
         analyticsService = Mockito.mock(LoyaltyAnalyticsService.class);
         deadLetterProducer = Mockito.mock(DeadLetterProducer.class);
+        metricsRecorder = Mockito.mock(LedgerMetricsRecorder.class);
         KafkaReceiver<String, String> receiver = Mockito.mock(KafkaReceiver.class);
 
-        consumer = new PricingEventConsumer(receiver, objectMapper, ledgerService, analyticsService, deadLetterProducer);
+        consumer = new PricingEventConsumer(receiver, objectMapper, ledgerService, analyticsService, deadLetterProducer, metricsRecorder);
     }
 
     @Test
