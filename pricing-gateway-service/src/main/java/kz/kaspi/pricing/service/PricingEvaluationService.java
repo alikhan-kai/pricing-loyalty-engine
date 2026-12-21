@@ -8,6 +8,7 @@ import kz.kaspi.models.enums.SplitStatus;
 import kz.kaspi.models.event.PricingLedgerEvent;
 import kz.kaspi.models.util.KaspiMoneyUtil;
 import kz.kaspi.pricing.exception.PricingEvaluationException;
+import kz.kaspi.pricing.filter.TraceIdWebFilter;
 import kz.kaspi.pricing.metrics.PricingMetricsRecorder;
 import kz.kaspi.pricing.model.MerchantProfile;
 import kz.kaspi.pricing.producer.PricingEventProducer;
@@ -39,6 +40,13 @@ public class PricingEvaluationService {
     private final PricingMetricsRecorder metricsRecorder;
 
     public Mono<EvaluatePricingResponse> evaluate(EvaluatePricingRequest request) {
+        return Mono.deferContextual(ctx -> {
+            String traceId = ctx.getOrDefault(TraceIdWebFilter.TRACE_ID_KEY, UUID.randomUUID().toString());
+            return evaluateInternal(request, traceId);
+        });
+    }
+
+    private Mono<EvaluatePricingResponse> evaluateInternal(EvaluatePricingRequest request, String traceId) {
         long startNanos = System.nanoTime();
         Mono<MerchantProfile> profileMono = merchantProfileService.getProfile(request.merchantId(), request.category());
         Mono<RuleEvaluationResult> ruleMono = Mono.fromSupplier(() -> ruleEngineService.evaluate(request));
@@ -108,20 +116,19 @@ public class PricingEvaluationService {
                     if (response != null) {
                         metricsRecorder.incrementSplitCounter(response.splitStatus());
                     }
-                    publishEventAsync(request, response);
+                    publishEventAsync(request, response, traceId);
                 });
     }
 
-    private void publishEventAsync(EvaluatePricingRequest request, EvaluatePricingResponse response) {
+    private void publishEventAsync(EvaluatePricingRequest request, EvaluatePricingResponse response, String traceId) {
         if (response == null) {
             return;
         }
-        String traceId = UUID.randomUUID().toString();
         PricingLedgerEvent event = PricingLedgerEvent.of(request, response, traceId);
         pricingEventProducer.sendPricingEvent(event)
                 .subscribe(
                         null,
-                        error -> log.error("Async Kafka publish failed for txId={}", request.transactionId(), error)
+                        error -> log.error("Async Kafka publish failed for txId={}, traceId={}", request.transactionId(), traceId, error)
                 );
     }
 }
