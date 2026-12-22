@@ -1,5 +1,7 @@
 package kz.kaspi.ledger.controller;
 
+import kz.kaspi.ledger.analytics.CampaignBurnRateSummary;
+import kz.kaspi.ledger.analytics.LoyaltyAnalyticsService;
 import kz.kaspi.ledger.entity.BonusAccount;
 import kz.kaspi.ledger.entity.LedgerEntry;
 import kz.kaspi.ledger.entity.MerchantBalance;
@@ -28,6 +30,7 @@ public class LedgerQueryController {
     private final MerchantBalanceRepository merchantBalanceRepository;
     private final BonusAccountRepository bonusAccountRepository;
     private final LedgerEntryRepository ledgerEntryRepository;
+    private final LoyaltyAnalyticsService loyaltyAnalyticsService;
 
     @GetMapping("/merchants/{merchantId}/balance")
     public Mono<MerchantBalance> getMerchantBalance(@PathVariable Long merchantId) {
@@ -42,5 +45,10 @@ public class LedgerQueryController {
     @GetMapping("/transactions/{transactionId}/entries")
     public Flux<LedgerEntry> getTransactionEntries(@PathVariable UUID transactionId) {
         return ledgerEntryRepository.findByTransactionId(transactionId);
+    }
+
+    @GetMapping("/analytics/campaigns/{campaignCode}/burn-rate")
+    public Mono<CampaignBurnRateSummary> getCampaignBurnRate(@PathVariable String campaignCode) {
+        return loyaltyAnalyticsService.calculateCampaignBurnRate(campaignCode);
     }
 }
