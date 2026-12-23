@@ -3,6 +3,7 @@ package kz.kaspi.rule.service;
 import kz.kaspi.rule.entity.PricingRuleEntity;
 import kz.kaspi.rule.producer.RuleBroadcastProducer;
 import kz.kaspi.rule.repository.PricingRuleRepository;
+import kz.kaspi.rule.validation.RuleExpressionValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,7 @@ class RuleManagementServiceTest {
         repository = Mockito.mock(PricingRuleRepository.class);
         broadcastProducer = Mockito.mock(RuleBroadcastProducer.class);
         when(broadcastProducer.broadcastRuleUpdate(any())).thenReturn(Mono.empty());
-        service = new RuleManagementService(repository, broadcastProducer);
+        service = new RuleManagementService(repository, broadcastProducer, new RuleExpressionValidator());
     }
 
     @Test

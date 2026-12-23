@@ -4,6 +4,7 @@ import kz.kaspi.models.event.RuleUpdatedEvent;
 import kz.kaspi.rule.entity.PricingRuleEntity;
 import kz.kaspi.rule.producer.RuleBroadcastProducer;
 import kz.kaspi.rule.repository.PricingRuleRepository;
+import kz.kaspi.rule.validation.RuleExpressionValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ public class RuleManagementService {
 
     private final PricingRuleRepository ruleRepository;
     private final RuleBroadcastProducer ruleBroadcastProducer;
+    private final RuleExpressionValidator expressionValidator;
 
     public Flux<PricingRuleEntity> findAllActiveRules() {
         return ruleRepository.findAllByActiveTrueOrderByPriorityDesc();
@@ -32,6 +34,7 @@ public class RuleManagementService {
     }
 
     public Mono<PricingRuleEntity> createRule(PricingRuleEntity rule) {
+        expressionValidator.validate(rule.getConditionExpression());
         Instant now = Instant.now();
         rule.setId(null);
         rule.setCreatedAt(now);
@@ -42,6 +45,7 @@ public class RuleManagementService {
     }
 
     public Mono<PricingRuleEntity> updateRule(Long id, PricingRuleEntity updated) {
+        expressionValidator.validate(updated.getConditionExpression());
         return ruleRepository.findById(id)
                 .flatMap(existing -> {
                     existing.setCampaignCode(updated.getCampaignCode());
