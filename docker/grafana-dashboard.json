@@ -1,0 +1,45 @@
+{
+  "title": "Kaspi Real-Time Pricing & Loyalty SLA",
+  "timezone": "Asia/Almaty",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Pricing Evaluation Latency p99 (SLA < 15ms)",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(kaspi_pricing_evaluation_latency_seconds_bucket[1m])) by (le, payment_method)) * 1000",
+          "legendFormat": "{{payment_method}} p99 (ms)"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Bonus Split & Limit Exceeded Rate",
+      "targets": [
+        {
+          "expr": "sum(rate(kaspi_pricing_bonus_split_total[5m])) by (status)",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Double-Entry Ledger Throughput & DLQ",
+      "targets": [
+        {
+          "expr": "rate(kaspi_ledger_transactions_recorded_total[1m])",
+          "legendFormat": "Recorded tx/s"
+        },
+        {
+          "expr": "rate(kaspi_ledger_transactions_dlq_total[1m])",
+          "legendFormat": "DLQ errors/s"
+        }
+      ]
+    }
+  ]
+}
