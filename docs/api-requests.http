@@ -1,0 +1,48 @@
+### 1. Предрасчет тарифа и бонусов (Kaspi QR Gold — Электроника 150 000 KZT)
+POST http://localhost:8080/v1/pricing/evaluate
+Content-Type: application/json
+X-Trace-Id: kaspi-demo-trace-001
+
+{
+  "transactionId": "550e8400-e29b-41d4-a716-446655440001",
+  "userId": 10001,
+  "merchantId": 5001,
+  "amount": 150000.00,
+  "paymentMethod": "KASPI_QR_GOLD",
+  "category": "ELECTRONICS",
+  "city": "Almaty",
+  "installmentMonths": 0
+}
+
+### 2. Предрасчет рассрочки Kaspi Жұма 0-0-24 (бонусы = 0%)
+POST http://localhost:8080/v1/pricing/evaluate
+Content-Type: application/json
+
+{
+  "transactionId": "550e8400-e29b-41d4-a716-446655440002",
+  "userId": 10001,
+  "merchantId": 5001,
+  "amount": 250000.00,
+  "paymentMethod": "KASPI_KREDIT",
+  "category": "ELECTRONICS",
+  "city": "Astana",
+  "installmentMonths": 24
+}
+
+### 3. Создание нового динамического правила в rule-management-service
+POST http://localhost:8082/v1/rules
+Content-Type: application/json
+
+{
+  "campaignCode": "KASPI_RED_WEEKEND",
+  "conditionExpression": "paymentMethod == kz.kaspi.models.enums.PaymentMethod.KASPI_RED_PLUS && amount >= 10000",
+  "bonusRate": 0.07,
+  "priority": 80,
+  "active": true
+}
+
+### 4. Просмотр баланса мерчанта в bonus-ledger-service
+GET http://localhost:8081/v1/ledger/merchants/5001/balance
+
+### 5. Аналитика Burn Rate рекламной кампании (Elasticsearch)
+GET http://localhost:8081/v1/ledger/analytics/campaigns/KASPI_JUMA/burn-rate
