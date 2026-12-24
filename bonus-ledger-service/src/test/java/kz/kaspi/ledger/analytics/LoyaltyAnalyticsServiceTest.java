@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
@@ -62,6 +63,38 @@ class LoyaltyAnalyticsServiceTest {
                     assertEquals("ELECTRONICS", doc.getCategory());
                     assertEquals("KASPI_JUMA", doc.getCampaignCode());
                     assertEquals(new BigDecimal("6000"), doc.getAwardedBonuses());
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    @DisplayName("Агрегация Burn Rate рекламной кампании по документам Elasticsearch")
+    void testCalculateCampaignBurnRate() {
+        PricingAnalyticsDocument doc1 = PricingAnalyticsDocument.builder()
+                .transactionId("tx-1")
+                .amount(new BigDecimal("100000.00"))
+                .awardedBonuses(new BigDecimal("10000"))
+                .splitStatus(SplitStatus.FULL_AWARDED.name())
+                .campaignCode("KASPI_JUMA")
+                .build();
+        PricingAnalyticsDocument doc2 = PricingAnalyticsDocument.builder()
+                .transactionId("tx-2")
+                .amount(new BigDecimal("50000.00"))
+                .awardedBonuses(new BigDecimal("300"))
+                .splitStatus(SplitStatus.SPLIT_TRANSACTION.name())
+                .campaignCode("KASPI_JUMA")
+                .build();
+
+        when(analyticsRepository.findByCampaignCode("KASPI_JUMA"))
+                .thenReturn(Flux.just(doc1, doc2));
+
+        StepVerifier.create(analyticsService.calculateCampaignBurnRate("KASPI_JUMA"))
+                .assertNext(summary -> {
+                    assertEquals("KASPI_JUMA", summary.campaignCode());
+                    assertEquals(2L, summary.transactionsCount());
+                    assertEquals(new BigDecimal("150000.00"), summary.totalGrossVolume());
+                    assertEquals(new BigDecimal("10300"), summary.totalBonusesAwarded());
+                    assertEquals(1L, summary.limitImpactedCount());
                 })
                 .verifyComplete();
     }
